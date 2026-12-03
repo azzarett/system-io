@@ -6,6 +6,7 @@ import { WorkspaceHeader } from '../auth/Workspace'
 import { useSession } from '../auth/session'
 import { formName, getForm } from '../forms/api'
 import type { OwnerForm, Question } from '../forms/api'
+import { ResponseDashboard } from './ResponseDashboard'
 import { listResponses } from './api'
 import type { Submission } from './api'
 
@@ -78,25 +79,29 @@ function ResponsesRoute({ id }: { id: string }) {
             )}
           </StatusPanel>
         )}
+        {state.status === 'ready' && <ResponseDashboard fields={state.form.fields} items={state.items} />}
         {state.status === 'ready' && (state.items.length ? (
-          <ol className="question-list">
-            {state.items.map((item) => (
-              <li className="question-card response-card" key={item.id}>
-                <h2><time dateTime={item.submitted_at}>{displayDate.format(new Date(item.submitted_at))}</time></h2>
-                <dl>
-                  {state.form.fields.map((field) => {
-                    const label = answerLabel(field, item.answers[field.id])
-                    return (
-                      <div key={field.id}>
-                        <dt>{field.label}</dt>
-                        <dd className={label ? undefined : 'response-blank'}>{label || 'Без ответа'}</dd>
-                      </div>
-                    )
-                  })}
-                </dl>
-              </li>
-            ))}
-          </ol>
+          <section aria-labelledby="response-details">
+            <h2 id="response-details" className="response-details-title" tabIndex={-1}>Отдельные ответы</h2>
+            <ol className="question-list">
+              {state.items.map((item) => (
+                <li className="question-card response-card" key={item.id}>
+                  <h3><time dateTime={item.submitted_at}>{displayDate.format(new Date(item.submitted_at))}</time></h3>
+                  <dl>
+                    {state.form.fields.map((field) => {
+                      const label = answerLabel(field, item.answers[field.id])
+                      return (
+                        <div key={field.id}>
+                          <dt>{field.label}</dt>
+                          <dd className={label ? undefined : 'response-blank'}>{label || 'Без ответа'}</dd>
+                        </div>
+                      )
+                    })}
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          </section>
         ) : <StatusPanel><h2>Ответов пока нет</h2></StatusPanel>)}
       </main>
     </>

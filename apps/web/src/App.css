@@ -411,10 +411,34 @@ ul.fixed-options { padding-inline-start: 20px; }
 
 .response-heading { flex-direction: column; gap: 6px; }
 .response-heading p, .response-blank { color: var(--muted); }
-.response-card h2 { font-size: 16px; }
+.response-card h3 { font-size: 16px; }
 .response-card dl { display: grid; gap: 12px; margin: 13px 0 0; }
 .response-card dt { font-size: 14px; font-weight: 650; }
 .response-card dd { margin: 2px 0 0; white-space: pre-wrap; }
+
+.response-dashboard { margin-bottom: 30px; }
+.summary-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
+.summary-heading h2, .response-details-title { font-size: 21px; }
+.summary-heading a { font-size: 14px; color: var(--primary); text-underline-offset: 3px; }
+.response-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 18px 0; background: var(--primary-soft); border-radius: 14px; }
+.response-metrics > div { padding: 0 18px; }
+.response-metrics > div + div { border-inline-start: 1px solid #c5d7c9; }
+.response-metrics dt, .question-summary p { color: var(--muted); font-size: 14px; }
+.response-metrics dd { margin: 4px 0 0; color: var(--primary); font-size: clamp(22px, 4vw, 32px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.question-breakdown { margin-top: 16px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.question-breakdown h3 { font-size: 17px; }
+.question-summary { padding-top: 13px; overflow-wrap: anywhere; }
+.question-summary + .question-summary { margin-top: 15px; border-top: 1px solid var(--line); }
+.question-summary h4 { margin: 0 0 2px; font-size: 16px; }
+.distribution-caption { margin-top: 12px; }
+.choice-distribution { display: grid; gap: 9px; margin: 8px 0 0; padding: 0; list-style: none; }
+.choice-distribution li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 12px; font-size: 14px; }
+.choice-distribution li > span + span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.choice-distribution meter { grid-column: 1 / -1; width: 100%; height: 7px; border: 0; border-radius: 4px; background: var(--primary-soft); }
+.choice-distribution meter::-webkit-meter-bar { border: 0; border-radius: 4px; background: var(--primary-soft); }
+.choice-distribution meter::-webkit-meter-optimum-value { border-radius: 4px; background: var(--primary); }
+.choice-distribution meter::-moz-meter-bar { border-radius: 4px; background: var(--primary); }
+.response-details-title { margin-bottom: 12px; scroll-margin-top: 16px; }
 
 .leave-dialog {
   width: min(100% - 32px, 423px);
@@ -443,6 +467,11 @@ ul.fixed-options { padding-inline-start: 20px; }
 }
 
 @media (max-width: 460px) {
+  .response-metrics { grid-template-columns: 1fr; padding: 4px 14px; }
+  .response-metrics > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
+  .response-metrics > div + div { border-inline-start: 0; border-top: 1px solid #c5d7c9; }
+  .response-metrics dd { margin: 0; }
+  .question-breakdown { padding-inline: 14px; }
   .workspace-nav { gap: 8px; }
   .account { gap: 3px; }
   .account .button { padding-inline: 6px; }
