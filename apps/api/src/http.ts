@@ -8,7 +8,7 @@ import { ApiErrors, handleBodyError } from './http/api-errors';
 import { rateLimit } from './http/rate-limit';
 
 export function configureHttp(app: NestExpressApplication) {
-  const { origin, mode, trustProxy } = readConfig();
+  const { origin, mode, trustProxy, useRenderEdgeIp } = readConfig();
   // Render's public ingress is the only trusted hop when proxy mode is enabled.
   app.set('trust proxy', trustProxy ? 1 : false);
   app.disable('x-powered-by');
@@ -66,8 +66,11 @@ export function configureHttp(app: NestExpressApplication) {
     next();
   });
   const http = app.getHttpAdapter();
-  http.post('/api/auth/login', rateLimit(20));
-  http.post('/api/public/forms/:public_id/submissions', rateLimit(60));
+  http.post('/api/auth/login', rateLimit(20, { useRenderEdgeIp }));
+  http.post(
+    '/api/public/forms/:public_id/submissions',
+    rateLimit(60, { useRenderEdgeIp }),
+  );
   app.useBodyParser('json', { limit: '512kb' });
   app.use(handleBodyError);
   http.get('/api/health', (_req: Request, res: Response) => {

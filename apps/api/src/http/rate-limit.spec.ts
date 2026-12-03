@@ -22,6 +22,7 @@ describe('HTTP rate limiting', () => {
       port: 3000,
       sessionTtlSeconds: 3600,
       trustProxy,
+      useRenderEdgeIp: false,
     });
     const module = await Test.createTestingModule({}).compile();
     app = module.createNestApplication<NestExpressApplication>({
@@ -36,6 +37,7 @@ describe('HTTP rate limiting', () => {
     limit: ReturnType<typeof rateLimit>,
     forwarded?: string,
     peer = '192.0.2.5',
+    edgeClient?: string,
   ) {
     const socket = new Socket();
     Object.defineProperty(socket, 'remoteAddress', { value: peer });
@@ -44,6 +46,7 @@ describe('HTTP rate limiting', () => {
       express.request,
     ) as Request;
     if (forwarded) request.headers['x-forwarded-for'] = forwarded;
+    if (edgeClient) request.headers['cf-connecting-ip'] = edgeClient;
     const response = Object.setPrototypeOf(
       new ServerResponse(request),
       express.response,
@@ -85,11 +88,40 @@ describe('HTTP rate limiting', () => {
     expect(tryRequest(limit).status).toHaveBeenCalledWith(429);
   });
 
+  it('keeps the same Render client quota across edge changes and isolates a second client', async () => {
+    await configure(true);
+    const limit = rateLimit(1, { useRenderEdgeIp: true });
+    expect(
+      tryRequest(limit, '192.0.2.1', undefined, '198.51.100.1').next,
+    ).toHaveBeenCalled();
+    expect(
+      tryRequest(limit, '192.0.2.2', undefined, '198.51.100.1').status,
+    ).toHaveBeenCalledWith(429);
+    expect(
+      tryRequest(limit, '192.0.2.2', undefined, '198.51.100.2').next,
+    ).toHaveBeenCalled();
+    expect(tryRequest(limit, '192.0.2.3').next).toHaveBeenCalled();
+    expect(
+      tryRequest(limit, '192.0.2.4', undefined, 'invalid').status,
+    ).toHaveBeenCalledWith(429);
+  });
+
+  it('ignores the edge header outside the Render configuration', async () => {
+    await configure(false);
+    const limit = rateLimit(1);
+    expect(
+      tryRequest(limit, undefined, undefined, '198.51.100.1').next,
+    ).toHaveBeenCalled();
+    expect(
+      tryRequest(limit, undefined, undefined, '198.51.100.2').status,
+    ).toHaveBeenCalledWith(429);
+  });
+
   it('caps distinct clients without evicting existing counts and resets each minute', async () => {
     await configure(true);
     const clock = jest.spyOn(performance, 'now').mockReturnValue(1000);
-    const limit = rateLimit(2, 2);
-    const otherEndpoint = rateLimit(2, 2);
+    const limit = rateLimit(2, { maxClients: 2 });
+    const otherEndpoint = rateLimit(2, { maxClients: 2 });
     expect(tryRequest(limit, '192.0.2.1').next).toHaveBeenCalledTimes(1);
     expect(tryRequest(limit, '192.0.2.2').next).toHaveBeenCalledTimes(1);
     const saturated = tryRequest(limit, '192.0.2.3');

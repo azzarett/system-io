@@ -89,5 +89,6 @@ export function readConfig(env: Env = process.env) {
     databaseUrl: readDatabaseUrl(env),
     sessionTtlSeconds: integer(env, 'SESSION_TTL_SECONDS', 30 * 24 * 60 * 60),
     trustProxy: proxy === 'true',
+    useRenderEdgeIp: proxy === 'true' && env.RENDER === 'true',
   };
 }

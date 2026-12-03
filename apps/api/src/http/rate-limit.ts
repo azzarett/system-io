@@ -18,7 +18,10 @@ function normalizeAddress(address: string | undefined) {
 }
 
 // Keep independent, bounded one-minute windows per endpoint and process.
-export function rateLimit(maximum: number, maxClients = 10_000) {
+export function rateLimit(
+  maximum: number,
+  { maxClients = 10_000, useRenderEdgeIp = false } = {},
+) {
   const counts = new Map<string, number>();
   let resetsAt = 0;
   return (request: Request, response: Response, next: NextFunction) => {
@@ -27,10 +30,13 @@ export function rateLimit(maximum: number, maxClients = 10_000) {
       counts.clear();
       resetsAt = now + windowMs;
     }
-    const key =
-      normalizeAddress(request.ip) ??
-      normalizeAddress(request.socket.remoteAddress) ??
-      'unknown';
+    // Render's public ingress uses Cloudflare. Its edge supplies the client
+    // address while the last forwarded hop may vary between requests.
+    const key = useRenderEdgeIp
+      ? (normalizeAddress(request.get('CF-Connecting-IP')) ?? 'unknown')
+      : (normalizeAddress(request.ip) ??
+        normalizeAddress(request.socket.remoteAddress) ??
+        'unknown');
     const count = counts.get(key);
     if (
       (count ?? 0) >= maximum ||
